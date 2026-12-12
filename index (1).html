@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StockPulse | Smart Inventory & Demand Forecasting</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <span class="logo-dot"></span>
+            <div>
+                <h1>StockPulse <span class="badge-ai">Forecast Engine</span></h1>
+                <p>Predictive Inventory & Demand Forecasting System (Java + MySQL JDBC)</p>
+            </div>
+        </div>
+        <button class="btn btn-primary" onclick="openModal('addModal')">+ Add New SKU</button>
+    </header>
+
+    <main class="container">
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <span class="kpi-label">Total Stock Valuation</span>
+                <h2 id="kpiValuation">$0.00</h2>
+                <small>Retail value across active SKUs</small>
+            </div>
+            <div class="kpi-card alert-card">
+                <span class="kpi-label">Stockout Alerts</span>
+                <h2 id="kpiAlerts">0</h2>
+                <small>Items at or below Reorder Point</small>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">7-Day Predicted Demand</span>
+                <h2 id="kpiPredictedUnits">0 units</h2>
+                <small>Holt's Double Exponential Smoothing</small>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">7-Day Projected Revenue</span>
+                <h2 id="kpiProjectedRev">$0.00</h2>
+                <small>Based on demand trend velocity</small>
+            </div>
+        </section>
+
+        <section class="panel chart-panel">
+            <div class="panel-header">
+                <div>
+                    <h3>Demand Forecast Curve (14-Day History vs. 7-Day Prediction)</h3>
+                    <p id="chartSubtitle" class="muted">Select a SKU to inspect trend velocity, safety stock, and stockout horizon.</p>
+                </div>
+                <select id="productSelect" onchange="renderChart()"></select>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="forecastCanvas" width="960" height="270"></canvas>
+            </div>
+            <div class="chart-legend">
+                <span><i class="dot blue"></i> Historical Daily Sales (14d)</span>
+                <span><i class="dot purple"></i> Predicted Demand (Next 7d)</span>
+                <span><i class="dot red"></i> Daily Burn Threshold</span>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h3>Live Inventory & Reorder Recommendations</h3>
+                <div class="filters">
+                    <input type="text" id="searchInput" placeholder="Search SKU or product..." onkeyup="renderTable()">
+                    <select id="riskFilter" onchange="renderTable()">
+                        <option value="ALL">All Risk Levels</option>
+                        <option value="CRITICAL">Critical Only</option>
+                        <option value="LOW_STOCK">Low Stock</option>
+                        <option value="OPTIMAL">Optimal</option>
+                        <option value="OVERSTOCK">Overstock</option>
+                    </select>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>SKU & Product</th>
+                            <th>Stock</th>
+                            <th>7d Demand</th>
+                            <th>Burn / Day</th>
+                            <th>Reorder Pt (ROP)</th>
+                            <th>Stockout Est.</th>
+                            <th>Risk Status</th>
+                            <th>Order Advice</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventoryBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <h3>Add New Inventory SKU</h3>
+            <form id="addProductForm" onsubmit="submitNewProduct(event)">
+                <div class="form-grid">
+                    <label>SKU Code <input type="text" id="sku" placeholder="SKU-107" required></label>
+                    <label>Category
+                        <select id="category">
+                            <option value="Electronics">Electronics</option>
+                            <option value="Accessories">Accessories</option>
+                            <option value="Furniture">Furniture</option>
+                            <option value="Office Supplies">Office Supplies</option>
+                        </select>
+                    </label>
+                </div>
+                <label>Product Name <input type="text" id="name" placeholder="4K Webcam Pro" required></label>
+                <div class="form-grid">
+                    <label>Unit Price ($) <input type="number" step="0.01" id="unitPrice" value="79.99" required></label>
+                    <label>Cost Price ($) <input type="number" step="0.01" id="costPrice" value="42.00" required></label>
+                </div>
+                <div class="form-grid">
+                    <label>Initial Stock <input type="number" id="currentStock" value="25" required></label>
+                    <label>Supplier
+                        <select id="supplierId">
+                            <option value="1">Apex Tech (4d Lead)</option>
+                            <option value="2">Global Office (2d Lead)</option>
+                            <option value="3">Nova Peripherals (5d Lead)</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('addModal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save to MySQL</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+    <script src="app.js"></script>
+</body>
+</html>
